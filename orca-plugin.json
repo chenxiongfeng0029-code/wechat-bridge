@@ -1,0 +1,38 @@
+{
+  "manifestVersion": 2,
+  "id": "my-wechat-bridge",
+  "name": "My WeChat Bridge",
+  "version": "0.3.0",
+  "license": "MIT",
+  "description": "Unofficial zero-dependency WeChat bridge plugin connecting directly to Tencent official iLink Bot protocol (not affiliated with Orca or Tencent).",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "my-wechat-bridge",
+        "title": "My WeChat Bridge",
+        "icon": "bot",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "statusBarItems": [
+      {
+        "id": "wechat-bridge-status",
+        "text": "WeChat",
+        "icon": "bot",
+        "tooltip": "My WeChat Bridge"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    }
+  ]
+}

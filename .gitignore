@@ -1,0 +1,15 @@
+node_modules/
+.orca/
+.DS_Store
+.my-wechat-bridge/
+state.json
+state.json.*
+bridge.lock
+qrcode.svg
+inbox/
+logs/
+*.log
+*.log.*
+*.tmp
+.env
+.env.*
