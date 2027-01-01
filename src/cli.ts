@@ -1,4 +1,4 @@
-// Zero-dependency standalone CLI for local.my-wechat-bridge (Phase 1).
+// Zero-dependency standalone CLI for local.wechat-bridge (Phase 1).
 import fs from 'node:fs'
 import path from 'node:path'
 import readline from 'node:readline/promises'
@@ -28,7 +28,7 @@ function formatTime(ts: number): string {
 function printHelp(): void {
   stdout.write(
     [
-      'my-wechat-bridge - 零依赖直连腾讯官方 iLink 接口的 Orca 微信桥接 CLI',
+      'wechat-bridge - 零依赖直连腾讯官方 iLink 接口的 Orca 微信桥接 CLI',
       '',
       '用法：',
       '  wx-bridge login                                申请官方绑定二维码并在终端扫码登录',
@@ -236,7 +236,7 @@ export async function runBridgeCommand(
   const state = engine.getState()
   const stateFileLabel =
     options?.stateFileLabel ?? (storage instanceof FileStorageAdapter ? storage.filePath : '-')
-  write('=== My WeChat Bridge 启动 ===\n')
+  write('=== WeChat Bridge 启动 ===\n')
   write(`Orca CLI  : ${orcaBin}\n`)
   write(`绑定主人  : ${maskId(creds.ilink_user_id)}\n`)
   write(`默认目标  : ${state.targetBot ?? '未绑定'}（${state.targetChatTitle ?? '-'}）\n`)
@@ -312,7 +312,7 @@ async function cmdStatus(storage: FileStorageAdapter, args: readonly string[]): 
     return 0
   }
 
-  stdout.write('=== My WeChat Bridge 状态（只读）===\n')
+  stdout.write('=== WeChat Bridge 状态（只读）===\n')
   stdout.write(`登录状态  : ${state.connected ? '已绑定' : '未登录'}\n`)
   stdout.write(
     `运行锁    : ${state.lockOwner === 'none' ? '空闲' : `${state.lockOwner} (PID ${state.lockPid})`}\n`

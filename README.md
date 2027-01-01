@@ -1,60 +1,84 @@
-# My WeChat Bridge
+# WeChat Bridge
 
-用微信与本机 Orca Bot 对话。这个非官方插件直连腾讯官方 iLink Bot 协议，无第三方 npm 运行依赖，与 Orca、腾讯均无隶属关系。
+[简体中文](README.md) | [English](README.en.md)
 
-An unofficial bridge between your WeChat account and a local Orca Bot. It uses Tencent’s official iLink Bot protocol directly, with no third-party npm runtime dependencies. Independent of Orca and Tencent.
+在微信里与本机 Orca Bot 对话，也能让脚本把报告和图表直接发到你的微信。
 
-## 安装与绑定 · Install
+## 核心特性
 
-需要 Orca 1.4.248 或更高版本、本机可用的 Orca CLI 和至少一个有开放会话的本地 Bot。
+- **双向对话**。转发文字、图片和语音自带的转写文本。长回复自动分段，Bot 也可以回传本地图片。
+- **随时切换会话**。在 Orca 侧栏或微信里选择 Bot 和会话，后续沿用上次选择。
+- **主动推送**。用命令行发送文字、UTF-8 文件内容或图片，可接入现有定时任务。
+- **本机运行**。直连腾讯 iLink Bot 协议，无需部署中转服务，也没有第三方 npm 运行时依赖。
+
+## 快速安装
+
+需要 Orca 1.4.248 或更高版本、本机可用的 Orca CLI，以及至少一个未暂停且有开放会话的本地 Bot。
 
 ```sh
-orca plugin install chenxiongfeng0029-code/my-wechat-bridge
+orca plugin install chenxiongfeng0029-code/wechat-bridge
 ```
 
-1. 核对发布者、代码及权限，确认信任后按 Orca 返回的指纹命令批准安装。
-2. 打开右侧栏 **My WeChat Bridge**，先确认目标 Bot 和会话。首次自动选择列表中首个有开放会话的未暂停本地 Bot，优先使用 Home。后续沿用已保存的选择。
-3. 点击「扫码登录」，用微信扫码并按提示确认或输入数字验证码。绑定成功后自动启动托管。推送自测前，先从绑定微信给机器人发一条消息。
+1. 核对发布者、源码和权限。确认信任后，按 Orca 返回的带指纹命令批准安装。
+2. 打开右侧栏 **WeChat Bridge**，在「消息路由」中确认目标。首次使用时，插件会选择第一个有开放会话的可用本地 Bot，优先进入 Home。
+3. 点击「扫码登录」，用微信扫码，按提示在手机上确认或输入数字验证码。绑定成功后自动启动托管。
+4. 在微信里发送 `/status`，核对目标 Bot 和会话。然后发一句话测试对话，或在面板的「推送自测」里点击「发到微信」。
 
-Use Orca 1.4.248+ with the local CLI. Review the publisher, source and access before approving the fingerprint shown by Orca. In the sidebar, check the destination, then scan the code and confirm on your phone. The first active local Bot with an open chat is selected initially, preferring Home. Your selection is saved. Send a message from WeChat before testing a push.
+**升级提示**　v0.3.1 的插件 ID 已改为 `wechat-bridge`，Orca 可能要求重新批准。插件与 CLI 仍共用 `~/.my-wechat-bridge/`。已有有效登录态时无需重新扫码，切换版本时不要清除凭据。
 
-## 功能与边界 · Scope
+## 微信内指令
 
-- 仅转发绑定账号的文字、已有转写文本的语音和图片。支持长文本分段、图片回传与主动推送。不提供语音识别或多人分发。
-- 在微信发送 `/help`、`/status`、`/bots`、`/use <序号或名称>`、`/chats`、`/chat <序号>`。切换 Bot 时重新获取会话。会话过期需重新扫码。
-- Only the bound account can send messages through the bridge. It supports text, existing voice transcripts, images, split replies and proactive pushes. No speech recognition or broadcast messaging. Sign in again if the session expires.
+| 指令 | 用途 |
+| --- | --- |
+| `/help` | 查看内置指令 |
+| `/status` | 查看连接状态和当前目标 |
+| `/bots` | 列出 Bot 及其序号，标明当前、暂停或远端状态 |
+| `/use <序号或名称>` | 切换到可用的本地 Bot，优先进入 Home |
+| `/chats` | 列出当前 Bot 的开放会话 |
+| `/chat <序号>` | 切换到列表中的指定会话 |
 
-## 独立命令行 · Standalone CLI
+例如，先发 `/bots`，再发 `/use 2` 选择第二个 Bot。切换后重新发送 `/chats`，再用 `/chat 1` 选择第一个会话。
 
-从源码仓库根目录运行，使用支持类型剥离的 Node.js 22.6+。已有登录态可跳过 `login`。将示例 Bot 名及文件路径换成自己的。
+## 独立 CLI 与主动推送
 
-Run from a source checkout with Node.js 22.6+ and the Orca CLI. Skip login if already paired. Replace the example Bot and paths.
+使用支持类型剥离的 Node.js 22.6+，在[源码仓库](https://github.com/chenxiongfeng0029-code/wechat-bridge)根目录执行命令。
+
+### 单次推送
+
+先在托管运行时从绑定微信发一条消息，建立推送所需的会话上下文。以下命令可单独执行，无需再启动一个轮询进程。请把文件路径换成自己的。
+
+```sh
+node bin/wx-bridge.mjs status
+node bin/wx-bridge.mjs send "报告已生成"
+node bin/wx-bridge.mjs send --file ./report.txt
+node bin/wx-bridge.mjs send-image ./chart.png "本周趋势"
+```
+
+`send --file` 会把文件内容作为文字发送。若提示缺少会话令牌，确认托管已启动，再从微信发一条消息后重试。
+
+### 用 CLI 接收消息
+
+`bridge.lock` 只允许一个进程轮询。先在插件中点击「停止托管」，已有登录态时跳过 `login`。将 `DemoBot` 换成实际名称，或省略 `--bot DemoBot` 沿用已保存的目标。
 
 ```sh
 node bin/wx-bridge.mjs login
 node bin/wx-bridge.mjs run --bot DemoBot
-# In another terminal
-node bin/wx-bridge.mjs status
-node bin/wx-bridge.mjs send "Hello"
-node bin/wx-bridge.mjs send --file ./message.txt
-node bin/wx-bridge.mjs send-image ./chart.png
-# Stop polling before signing out
-node bin/wx-bridge.mjs logout
 ```
 
-插件与 CLI 共享 `~/.my-wechat-bridge/`。`bridge.lock` 限制同时只有一个长轮询进程。改用 CLI 前点「停止托管」。改用插件前停止 CLI 或其常驻服务，点「刷新状态」再「启动托管」。`run` 省略 `--bot` 时沿用保存的路由。单次推送无需启动第二个轮询进程。
+按 Ctrl+C 停止 CLI，或停止对应的常驻服务。回到插件后按需点击「刷新状态」和「启动托管」。只有在需要解除绑定时，才在停止轮询后执行 `node bin/wx-bridge.mjs logout` 清除本地凭据。
 
-Both modes share the same local state. The lock allows one poller at a time. Stop the plugin before running the CLI, or stop the CLI service, refresh the panel and start hosting. One-shot sends reuse the latest message context.
+## 权限与隐私
 
-## 权限与数据 · Access and privacy
+- 清单声明的 Orca 权限只有 `storage:own`。插件以 `trusted-worker` 运行，Node.js 进程拥有当前系统用户的文件和网络访问权限，也能调用本机 Orca CLI。
+- 微信消息会进入选定会话，可能由该 Bot 配置的模型服务和工具处理。请只选择可信的 Bot。
+- `state.json` 以明文保存凭据、消息游标、会话上下文和路由。在支持 POSIX 权限的系统上，数据目录权限为 `0700`，状态文件为 `0600`。请勿分享状态文件、登录二维码、验证码、终端记录或会话截图。
+- 接收的图片保存在 `inbox/`，清除凭据后仍会保留。Bot 回复中的 `[WX_IMAGE:/path/image.png]` 或指向本地图片的 Markdown 链接可能触发文件上传至微信。
 
-- 清单仅请求 `storage:own`。插件以 `trusted-worker` 运行，Node.js 进程拥有当前系统用户的权限，能读写文件、访问网络、调用本机 Orca CLI。微信消息会进入选定会话，并受该 Bot 的模型、工具和权限设置影响。
-- `state.json` 以明文保存凭据、消息游标、上下文和路由。在支持 POSIX 的系统上目录权限为 `0700`，文件为 `0600`。请勿分享状态文件、登录二维码、验证码、终端记录或会话截图。
-- 收到的图片保存在 `inbox/`。Bot 回复中指向本地图片的 `[WX_IMAGE:/path/image.png]` 或 Markdown 图片链接可能触发上传至微信。只选择可信 Bot。断开并清除凭据后，按需另行清理图片缓存。
+## 能力边界
 
-The only declared Orca capability is `storage:own`. The trusted Node.js worker runs with your OS account’s access to files, the network and the Orca CLI. Messages reach the selected Bot and its configured providers and tools. Credentials in `state.json` are plaintext. Keep that file, QR codes, PINs and terminal output private. Local image references in Bot replies can upload files to WeChat. Signing out leaves downloaded images in `inbox/`.
+仅处理绑定账号的消息，只能切换到未暂停的本地 Bot。不支持多人分发，也不提供语音识别。微信会话过期后需要重新扫码登录。
 
-## 离线检查 · Offline checks
+## 本地检查
 
 ```sh
 orca plugin types .
@@ -64,4 +88,6 @@ orca plugin test .
 orca plugin inspect .
 ```
 
-[MIT License](LICENSE)
+## 协议、许可与免责声明
+
+WeChat Bridge 使用腾讯 iLink Bot 协议，按 [MIT 许可证](LICENSE) 开源。本项目由社区独立维护，与 Orca、腾讯及微信团队无隶属关系，服务可用性取决于上游接口和账号状态。

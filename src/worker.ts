@@ -78,7 +78,7 @@ function updateStatusBar(orca: OrcaWorkerApi, state: BridgeState): void {
       id: STATUS_BAR_ITEM_ID,
       text,
       tone,
-      tooltip: `My WeChat Bridge · ${state.statusText}`
+      tooltip: `WeChat Bridge · ${state.statusText}`
     })
     .catch(() => {
       // Status bar update is best-effort.

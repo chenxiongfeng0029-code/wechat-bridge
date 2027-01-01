@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Zero-build ESM launcher for my-wechat-bridge standalone CLI (Node 22 strip-types).
+// Zero-build ESM launcher for wechat-bridge standalone CLI (Node 22 strip-types).
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
