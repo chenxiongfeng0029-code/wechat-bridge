@@ -13,3 +13,4 @@ logs/
 *.tmp
 .env
 .env.*
+login-qr.png

@@ -1,8 +1,10 @@
-# WeChat Bridge
+# WeChat Relay
 
 [English](README.en.md) | [简体中文](README.md)
 
 Chat with a local Orca Bot from WeChat, or have a script send reports and charts straight to your WeChat account.
+
+![WeChat Relay](docs/images/cover.png)
 
 ## Features
 
@@ -11,20 +13,36 @@ Chat with a local Orca Bot from WeChat, or have a script send reports and charts
 - **Proactive messages.** Send text, the contents of a UTF-8 file or an image from the command line, including from an existing scheduled job.
 - **Local operation.** The bridge connects directly to Tencent’s iLink Bot service without a relay server or third-party npm runtime dependencies.
 
+| Connected panel | QR sign-in | CLI push |
+| --- | --- | --- |
+| ![Connected panel](docs/images/screenshot-connected-light.png) | ![QR sign-in](docs/images/screenshot-qr-light.png) | ![CLI push](docs/images/screenshot-dark-cli.png) |
+
 ## Quick start
 
 You need Orca 1.4.248 or later, a working local Orca CLI and at least one active local Bot with an open chat.
+
+### 1. Orca Plugin Center
+
+Go to **Settings → Plugins** and search for `WeChat Relay` or `微信`. Review the publisher and access request, then install and enable the plugin. Click **WeChat** in the bottom status bar to open the panel.
+
+### 2. Install from GitHub
+
+If the catalog has not picked up the latest version, run this command.
 
 ```sh
 orca plugin install chenxiongfeng0029-code/wechat-bridge
 ```
 
-1. Review the publisher, source and requested access. If you trust the plugin, run the approval command with the fingerprint Orca returns.
-2. Open **WeChat Bridge** in the right sidebar and check the destination under message routing. On first use, the bridge selects the first active local Bot with an open chat, preferring Home.
-3. Choose **Scan to sign in**. Scan the QR code with WeChat and follow the prompts to confirm on your phone or enter the numeric code. Polling starts automatically after pairing.
-4. Send `/status` in WeChat to check the selected Bot and chat. Then send a message to test the conversation, or use the panel’s push test to send a message back to WeChat.
+Review the publisher, source and requested access. If you trust the plugin, run the approval command with the fingerprint Orca returns.
 
-**Upgrading from an earlier version?** The plugin ID changed to `wechat-bridge` in v0.3.1. Orca may ask for approval again. The plugin and CLI still share `~/.my-wechat-bridge/`. Keep your credentials when switching versions. If your session is valid, you can skip pairing.
+### Pair your account
+
+1. Click **WeChat** in the status bar or run **WeChat Relay: Open Panel** from the command palette. Both use the local Orca CLI (`orca plugin open`). You can also open the right sidebar directly.
+2. Check the Bot and chat under **消息路由**. On first use, the plugin picks the first active local Bot with an open chat, preferring Home.
+3. Click **扫码登录** and scan with WeChat. If the text QR code is hard to scan, choose **保存高清二维码** to save a high-resolution PNG or **打开官方扫码链接** to open the official link. Delete any saved copy after use. Confirm on your phone or enter the numeric code when prompted.
+4. Polling starts automatically after pairing. Send `/status` in WeChat to check the destination. Send a message, then try **发到微信** in the panel.
+
+When upgrading to **v0.4.0**, Orca may ask you to approve the new command. The plugin ID remains `wechat-bridge`. The plugin and CLI still share `~/.my-wechat-bridge/`. Keep your credentials to reuse a valid session.
 
 ## WeChat commands
 
@@ -65,6 +83,8 @@ node bin/wx-bridge.mjs login
 node bin/wx-bridge.mjs run --bot DemoBot
 ```
 
+During CLI sign-in, open `~/.my-wechat-bridge/login-qr.png` if the terminal code is hard to scan. The CLI writes the PNG and SVG with mode `0600` on POSIX systems and removes both when sign-in ends or you run `logout`.
+
 To switch back, press Ctrl+C in the CLI or stop its background service. Refresh the panel if needed and start polling there. To unpair, stop polling and run `node bin/wx-bridge.mjs logout` to clear local credentials.
 
 ## Permissions and privacy
@@ -90,4 +110,4 @@ orca plugin inspect .
 
 ## Protocol, license and disclaimer
 
-WeChat Bridge uses Tencent’s iLink Bot protocol and is released under the [MIT License](LICENSE). This independent community project is unaffiliated with Orca, Tencent and the WeChat team. Availability depends on upstream services and your account status.
+WeChat Relay uses Tencent’s iLink Bot protocol and is released under the [MIT License](LICENSE). This independent community project is unaffiliated with Orca, Tencent and the WeChat team. Availability depends on upstream services and your account status.

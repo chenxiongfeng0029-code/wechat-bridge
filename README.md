@@ -1,8 +1,10 @@
-# WeChat Bridge
+# WeChat Relay
 
 [简体中文](README.md) | [English](README.en.md)
 
 在微信里与本机 Orca Bot 对话，也能让脚本把报告和图表直接发到你的微信。
+
+![WeChat Relay](docs/images/cover.png)
 
 ## 核心特性
 
@@ -11,20 +13,36 @@
 - **主动推送**。用命令行发送文字、UTF-8 文件内容或图片，可接入现有定时任务。
 - **本机运行**。直连腾讯 iLink Bot 协议，无需部署中转服务，也没有第三方 npm 运行时依赖。
 
+| 连接与消息路由 | 扫码登录 | 深色面板与 CLI 推送 |
+| --- | --- | --- |
+| ![连接与消息路由](docs/images/screenshot-connected-light.png) | ![扫码登录](docs/images/screenshot-qr-light.png) | ![深色面板与 CLI 推送](docs/images/screenshot-dark-cli.png) |
+
 ## 快速安装
 
 需要 Orca 1.4.248 或更高版本、本机可用的 Orca CLI，以及至少一个未暂停且有开放会话的本地 Bot。
+
+### 方式一：Orca 插件中心
+
+在 **设置 → 插件** 中搜索 `WeChat Relay` 或 `微信`，核对发布者和权限后安装并启用。点击底部状态栏的 **WeChat** 即可打开面板。
+
+### 方式二：从 GitHub 安装
+
+如果插件中心还没同步最新版本，可以运行以下命令。
 
 ```sh
 orca plugin install chenxiongfeng0029-code/wechat-bridge
 ```
 
-1. 核对发布者、源码和权限。确认信任后，按 Orca 返回的带指纹命令批准安装。
-2. 打开右侧栏 **WeChat Bridge**，在「消息路由」中确认目标。首次使用时，插件会选择第一个有开放会话的可用本地 Bot，优先进入 Home。
-3. 点击「扫码登录」，用微信扫码，按提示在手机上确认或输入数字验证码。绑定成功后自动启动托管。
-4. 在微信里发送 `/status`，核对目标 Bot 和会话。然后发一句话测试对话，或在面板的「推送自测」里点击「发到微信」。
+核对发布者、源码和权限。确认信任后，按 Orca 返回的带指纹命令批准安装。
 
-**升级提示**　v0.3.1 的插件 ID 已改为 `wechat-bridge`，Orca 可能要求重新批准。插件与 CLI 仍共用 `~/.my-wechat-bridge/`。已有有效登录态时无需重新扫码，切换版本时不要清除凭据。
+### 首次绑定
+
+1. 点击底部状态栏的 **WeChat**，或在命令面板运行 **WeChat Relay: Open Panel**。两种入口都调用本机的 `orca plugin open`。也可以直接在右侧栏打开插件。
+2. 在「消息路由」中确认 Bot 和会话。首次使用时，插件会选择第一个有开放会话的可用本地 Bot，优先进入 Home。
+3. 点击「扫码登录」，用微信扫一扫。如果字符码不易识别，点击「保存高清二维码」将 PNG 存到本机，或点击「打开官方扫码链接」。按提示在手机上确认或输入数字验证码。用完请删除另存的图片。
+4. 绑定后自动启动托管。在微信里发送 `/status` 核对目标，再发一句话测试对话。也可以在「推送自测」里输入消息，点击「发到微信」。
+
+**升级到 v0.4.0**　新增了打开侧栏的命令，Orca 可能要求重新批准。插件 ID 仍为 `wechat-bridge`，与 CLI 共用 `~/.my-wechat-bridge/`。保留已有凭据即可沿用有效登录态。
 
 ## 微信内指令
 
@@ -65,6 +83,8 @@ node bin/wx-bridge.mjs login
 node bin/wx-bridge.mjs run --bot DemoBot
 ```
 
+终端不便扫码时，可以打开 `~/.my-wechat-bridge/login-qr.png`。CLI 生成的 PNG 和 SVG 在 POSIX 系统上权限为 `0600`，登录流程结束或执行 `logout` 时自动清理。
+
 按 Ctrl+C 停止 CLI，或停止对应的常驻服务。回到插件后按需点击「刷新状态」和「启动托管」。只有在需要解除绑定时，才在停止轮询后执行 `node bin/wx-bridge.mjs logout` 清除本地凭据。
 
 ## 权限与隐私
@@ -90,4 +110,4 @@ orca plugin inspect .
 
 ## 协议、许可与免责声明
 
-WeChat Bridge 使用腾讯 iLink Bot 协议，按 [MIT 许可证](LICENSE) 开源。本项目由社区独立维护，与 Orca、腾讯及微信团队无隶属关系，服务可用性取决于上游接口和账号状态。
+WeChat Relay 使用腾讯 iLink Bot 协议，按 [MIT 许可证](LICENSE) 开源。本项目由社区独立维护，与 Orca、腾讯及微信团队无隶属关系，服务可用性取决于上游接口和账号状态。

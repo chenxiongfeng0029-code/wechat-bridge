@@ -1,10 +1,11 @@
 {
+  "$schema": "https://raw.githubusercontent.com/stablyai/orca/main/docs/schemas/plugins/orca-plugin.v2.schema.json",
   "manifestVersion": 2,
   "id": "wechat-bridge",
-  "name": "WeChat Bridge",
-  "version": "0.3.1",
+  "name": "WeChat Relay",
+  "version": "0.4.0",
   "license": "MIT",
-  "description": "Unofficial zero-dependency WeChat bridge plugin connecting directly to Tencent official iLink Bot protocol (not affiliated with Orca or Tencent).",
+  "description": "Chat with a local Orca Bot from WeChat (Weixin, 微信) via Tencent iLink QR login. Use CLI push for scheduled reports and images. Zero runtime dependencies. Unofficial and unaffiliated with Orca or Tencent.",
   "engines": {
     "orca": ">=1.4.248"
   },
@@ -15,7 +16,7 @@
     "panels": [
       {
         "id": "wechat-bridge",
-        "title": "WeChat Bridge",
+        "title": "WeChat Relay",
         "icon": "bot",
         "entry": "src/panel.tsx",
         "ui": "components"
@@ -26,13 +27,51 @@
         "id": "wechat-bridge-status",
         "text": "WeChat",
         "icon": "bot",
-        "tooltip": "WeChat Bridge"
+        "tooltip": "WeChat Relay",
+        "command": "wechat-bridge.open"
+      }
+    ],
+    "commands": [
+      {
+        "id": "wechat-bridge.open",
+        "title": "WeChat Relay: Open Panel"
       }
     ]
   },
   "capabilities": [
     {
       "kind": "storage:own"
+    }
+  ],
+  "author": {
+    "name": "chenxiongfeng0029-code",
+    "url": "https://github.com/chenxiongfeng0029-code"
+  },
+  "repository": "https://github.com/chenxiongfeng0029-code/wechat-bridge",
+  "homepage": "https://github.com/chenxiongfeng0029-code/wechat-bridge",
+  "icon": "docs/images/icon.png",
+  "cover": {
+    "path": "docs/images/cover.png",
+    "alt": "WeChat Relay links mobile WeChat chats bidirectionally with local Orca Bots and CLI scheduled push"
+  },
+  "screenshots": [
+    {
+      "path": "docs/images/screenshot-connected-light.png",
+      "theme": "light",
+      "alt": "A connected WeChat Relay panel beside a sample Orca Bot chat with a weekly chart",
+      "caption": "Select a Bot and chat, check recent activity and test a push."
+    },
+    {
+      "path": "docs/images/screenshot-qr-light.png",
+      "theme": "light",
+      "alt": "WeChat sign-in panel with a demo QR code, PNG download and official login link",
+      "caption": "Scan with WeChat or save a high-resolution code. The example code cannot sign you in."
+    },
+    {
+      "path": "docs/images/screenshot-dark-cli.png",
+      "theme": "dark",
+      "alt": "Dark WeChat Relay panel beside wx-bridge.mjs send and send-image commands",
+      "caption": "Send reports and charts from a scheduled job."
     }
   ]
 }

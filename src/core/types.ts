@@ -28,7 +28,7 @@ export type BridgeAccountView = {
 export type BridgeQrView = {
   url: string
   ascii: string
-  svgDataUri: string
+  png: number[]
   refreshes: number
 }
 

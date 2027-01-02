@@ -1,4 +1,6 @@
 import { assert, mockHost, mount, test } from 'orca/testing'
+import { generateQrCode } from './core/qr'
+import { renderQrPng } from './core/qr-png'
 import * as panel from './panel'
 import type { BridgeState } from './protocol'
 
@@ -74,7 +76,7 @@ test('drives QR generation, PIN verification, proactive push test, target select
           qr: {
             url: 'https://liteapp.weixin.qq.com/q/demo?qrcode=demo&label=local-rendering-test&bot_type=3',
             ascii: '██\n██',
-            svgDataUri: 'data:image/svg+xml;charset=utf-8,%3Csvg%3E%3C/svg%3E',
+            png: Array.from(renderQrPng(generateQrCode('demo'))),
             refreshes: 1
           }
         })
@@ -132,6 +134,7 @@ test('drives QR generation, PIN verification, proactive push test, target select
   })
 
   const view = await mount(panel, { host })
+  assert.ok(view.find({ text: 'WeChat Relay' }))
   assert.equal(view.find({ role: 'status' })?.text, '未连接')
 
   // Generate QR locally
@@ -140,6 +143,21 @@ test('drives QR generation, PIN verification, proactive push test, target select
   assert.ok(view.find({ text: '打开官方扫码链接' }))
   assert.ok(view.find({ text: /[█▀▄]/ }))
   assert.ok(!JSON.stringify(view.tree()).includes('qrcode='))
+  assert.deepEqual(host.callsOf('files.saveAs'), [])
+  host.respond('files.saveAs', { status: 'saved' })
+  await view.press({ text: '保存高清二维码' })
+  const [save] = host.callsOf('files.saveAs') as {
+    data: ArrayBuffer
+    suggestedName: string
+    mimeType: string
+  }[]
+  assert.equal(save.suggestedName, 'login-qr.png')
+  assert.equal(save.mimeType, 'image/png')
+  assert.deepEqual(Array.from(new Uint8Array(save.data)), state.qr?.png)
+  host.respond('shell.openExternal', { opened: true })
+  await view.press({ text: '打开官方扫码链接' })
+  assert.deepEqual(host.callsOf('shell.openExternal'), [{ url: state.qr?.url }])
+  assert.deepEqual(host.refusals, [])
   await view.press({ text: '重新生成' })
   await view.press({ text: '取消' })
   assert.equal(view.find({ role: 'status' })?.text, '未连接')
@@ -154,6 +172,7 @@ test('drives QR generation, PIN verification, proactive push test, target select
       verifyCodePrompt: '请输入手机微信显示的验证码'
     })
   )
+  assert.ok(!view.find({ text: '保存高清二维码' }))
   assert.equal(view.find({ role: 'status' })?.text, '需验证码')
 
   await view.type({ label: '微信验证码' }, 'a2', { submit: true })

@@ -1,5 +1,7 @@
 // Scenario storage is private to the mock host. Never start a production worker here.
 import { defineCheck } from 'orca/testing'
+import { generateQrCode } from './core/qr'
+import { renderQrPng } from './core/qr-png'
 import type { BridgeState } from './protocol'
 
 function scenario(overrides: Partial<BridgeState>) {
@@ -8,10 +10,10 @@ function scenario(overrides: Partial<BridgeState>) {
       __checkMode: true,
       __checkState: {
         orcaAvailable: true,
-        targetBot: 'DemoBot',
+        targetBot: 'Daily Assistant',
         targetChatTitle: 'Home',
         targetSessionId: 'orca_session_id:demo-home',
-        bots: ['DemoBot', 'SecondBot'].map((name) => ({
+        bots: ['Daily Assistant', 'Code Reviewer', 'Ops Bot'].map((name) => ({
           id: name,
           name,
           agent: 'demo',
@@ -48,17 +50,20 @@ const connected = {
   }
 }
 
+const demoUrl = 'https://example.invalid/relay-demo'
+
 export default defineCheck({
   disconnected: scenario({}),
   waitingForScan: scenario({
     phase: 'qr_waiting',
     qr: {
-      url: 'https://liteapp.weixin.qq.com/q/demo?qrcode=demo-only&bot_type=3',
+      url: demoUrl,
       ascii: '',
-      svgDataUri: '',
+      png: Array.from(renderQrPng(generateQrCode(demoUrl, 'L'))),
       refreshes: 1
     }
   }),
+  scanned: scenario({ phase: 'qr_scanned' }),
   needVerifyCode: scenario({ phase: 'need_verifycode' }),
   externalCliRunning: scenario({ ...connected, lockOwner: 'cli', lockPid: 12001 }),
   connectedRunning: scenario({

@@ -78,7 +78,7 @@ function updateStatusBar(orca: OrcaWorkerApi, state: BridgeState): void {
       id: STATUS_BAR_ITEM_ID,
       text,
       tone,
-      tooltip: `WeChat Bridge · ${state.statusText}`
+      tooltip: `WeChat Relay · ${state.statusText}`
     })
     .catch(() => {
       // Status bar update is best-effort.
@@ -206,6 +206,8 @@ export default async function activate(orca: OrcaWorkerApi): Promise<void> {
   activeEngine = engine
 
   activeDisposables = [
+    orca.commands.register('wechat-bridge.open', () => engine.orcaCli.openRelayPanel()),
+
     orca.panels.handle('bridge.state', async () => {
       const current = resolveState(await engine.refreshExternalStatus())
       updateStatusBar(orca, current)

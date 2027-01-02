@@ -1,3 +1,5 @@
+import { crc32, inflateSync } from 'node:zlib'
+import { renderQrPng } from './core/qr-png'
 import { assert, test } from 'orca/testing'
 import { generateQrCode, renderQrSvg, renderQrSvgDataUri, renderQrUnicode } from './core/qr'
 
@@ -87,4 +89,38 @@ test('renders clean SVG data URI and compact Unicode half-block matrix', () => {
 test('rejects empty or oversized payloads', () => {
   assert.throws(() => generateQrCode('', 'M'))
   assert.throws(() => generateQrCode('x'.repeat(400), 'M'))
+})
+
+test('encodes a lossless PNG with valid CRCs and a four-module white border', () => {
+  const qr = generateQrCode('https://example.invalid/relay-demo', 'L')
+  const png = renderQrPng(qr)
+  assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+  let offset = 8
+  function readChunk(name: string) {
+    const length = png.readUInt32BE(offset)
+    assert.equal(png.toString('ascii', offset + 4, offset + 8), name)
+    const end = offset + 8 + length
+    assert.equal(png.readUInt32BE(end), crc32(png.subarray(offset + 4, end)))
+    const data = png.subarray(offset + 8, end)
+    offset = end + 4
+    return data
+  }
+  const header = readChunk('IHDR')
+  const size = (qr.size + 8) * 20
+  assert.equal(header.readUInt32BE(0), size)
+  assert.equal(header.readUInt32BE(4), size)
+  assert.deepEqual([...header.subarray(8)], [8, 0, 0, 0, 0])
+  const pixels = inflateSync(readChunk('IDAT'))
+  assert.equal(pixels.length, size * (size + 1))
+  for (let y = 0; y < size; y++) {
+    const start = y * (size + 1)
+    assert.equal(pixels[start], 0)
+    const row = qr.modules[Math.floor(y / 20) - 4]
+    for (let x = 0; x < size; x++) {
+      const black = row?.[Math.floor(x / 20) - 4]
+      assert.equal(pixels[start + x + 1], black ? 0 : 255)
+    }
+  }
+  assert.equal(readChunk('IEND').length, 0)
+  assert.equal(offset, png.length)
 })

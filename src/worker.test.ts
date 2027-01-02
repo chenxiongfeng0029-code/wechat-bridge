@@ -443,3 +443,86 @@ test('handles -14 session expiry (releasing lock) and disconnect credential clea
     fs.rmSync(tmpDir, { recursive: true, force: true })
   }
 })
+
+test('opens the contributed panel from the status bar command for Git and local installs', async () => {
+  for (const key of ['chenxiongfeng0029-code.wechat-bridge', 'local.wechat-bridge']) {
+    const calls: string[][] = []
+    const orcaCli = new OrcaCliClient({
+      orcaBin: 'mock-orca-bin',
+      runner: async (_, args) => {
+        calls.push([...args])
+        const plugins = [
+          { pluginKey: 'other.wechat-bridge', status: 'running' },
+          { pluginKey: key, status: 'running' }
+        ]
+        return { exitCode: 0, stdout: JSON.stringify({ ok: true, result: { plugins } }), stderr: '' }
+      }
+    })
+    main.__setWorkerDepsForTest({ orcaCli, skipAutoTargetDiscovery: true })
+    const worker = await mountWorker(main)
+    try {
+      await worker.command('wechat-bridge.open')
+      assert.deepEqual(calls, [
+        ['plugin', 'list', '--json'],
+        ['plugin', 'open', key, '--panel', 'wechat-bridge', '--json']
+      ])
+      assert.deepEqual(worker.refusals, [])
+    } finally {
+      await worker.deactivate()
+    }
+  }
+})
+
+test('reports a failed panel open without exposing CLI output', async () => {
+  const plugins = [{ pluginKey: 'local.wechat-bridge', status: 'running' }]
+  const orcaCli = new OrcaCliClient({
+    orcaBin: 'mock-orca-bin',
+    runner: async (_, args) =>
+      args[1] === 'list'
+        ? { exitCode: 0, stdout: JSON.stringify({ result: { plugins } }), stderr: '' }
+        : { exitCode: 1, stdout: '', stderr: 'private details' }
+  })
+  await assert.rejects(
+    orcaCli.openRelayPanel(),
+    /^Error: 无法打开 WeChat Relay，请在 Orca 工作区右侧栏打开面板$/
+  )
+})
+
+test('keeps the login PNG in memory only until scanning or cancellation', async () => {
+  let scanned = false
+  const ilink = new IlinkClient(async (input, init) => {
+    if (String(input).includes('get_bot_qrcode')) {
+      return jsonResp({
+        qrcode: 'mock',
+        qrcode_img_content: 'https://liteapp.weixin.qq.com/q/demo?qrcode=mock'
+      })
+    }
+    if (scanned) {
+      scanned = false
+      return jsonResp({ status: 'scaned' })
+    }
+    return new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('cancelled')))
+    })
+  })
+  main.__setWorkerDepsForTest({ ilink, skipAutoTargetDiscovery: true })
+  const host = mockHost()
+  const worker = await mountWorker(main, { host })
+  const saw = (phase: string) =>
+    worker.posts.some((p) => (p.payload as { phase?: string })?.phase === phase)
+  try {
+    await worker.request('bridge.qr.start')
+    await waitFor(() => saw('qr_waiting'))
+    const waiting = await worker.request('bridge.state')
+    assert.equal(Buffer.from(waiting.qr!.png).subarray(1, 4).toString(), 'PNG')
+    assert.equal((await worker.request('bridge.qr.cancel')).qr, null)
+    scanned = true
+    await worker.request('bridge.qr.start')
+    await waitFor(() => saw('qr_scanned'))
+    assert.equal((await worker.request('bridge.state')).qr, null)
+    assert.ok(!JSON.stringify(host.data()).includes('qrcode=mock'))
+    assert.deepEqual(worker.refusals, [])
+  } finally {
+    await worker.deactivate()
+  }
+})

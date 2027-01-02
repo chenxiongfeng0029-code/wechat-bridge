@@ -6,6 +6,7 @@ import {
   Card,
   Code,
   env,
+  files,
   Heading,
   IconButton,
   Input,
@@ -167,9 +168,25 @@ function Login({ s, disabled }: { s: BridgeState; disabled: boolean }) {
           <Text>请在手机微信确认登录</Text>
         ) : s.phase === 'qr_waiting' && qr ? (
           <Stack gap="sm" align="center">
+            <Text weight="medium">用手机微信扫一扫，按提示确认登录</Text>
             <Box maxWidth="100%" scroll="x">
               <Code block>{qrArt(qr)}</Code>
             </Box>
+            <Button
+              icon="download"
+              variant="outline"
+              disabled={disabled}
+              onPress={() =>
+                files.saveAs({
+                  suggestedName: 'login-qr.png',
+                  mimeType: 'image/png',
+                  data: new Uint8Array(qr.png).buffer
+                }).catch(() => set(error, '保存失败，请尝试打开官方扫码链接'))
+              }
+            >
+              保存高清二维码
+            </Button>
+            <Text size="sm" muted>二维码仅供本人登录，使用后请删除图片</Text>
             <Link
               onPress={() => shell.openExternal(qr.url).catch(() => set(error, '链接打开失败'))}
             >
@@ -287,7 +304,7 @@ export default function Panel() {
     <Stack gap="lg">
       <Stack gap="sm">
         <Row justify="between" align="center" wrap>
-          <Heading level={2}>微信桥接</Heading>
+          <Heading level={2}>WeChat Relay</Heading>
           <Badge tone={tone}>{label}</Badge>
         </Row>
         <Row justify="between" align="center" wrap>

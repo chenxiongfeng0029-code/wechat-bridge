@@ -566,6 +566,28 @@ export class OrcaCliClient {
     this.runner = options?.runner ?? defaultCliRunner
   }
 
+  // The worker API has no panels.open. Orca CLI opens the contributed panel by
+  // its installation key (Git/catalog publisher or local development folder).
+  async openRelayPanel(): Promise<void> {
+    const result = await this.runner(this.command, ['plugin', 'list', '--json'], 5000)
+    const listing = tryParseJson(result.stdout)?.result as { plugins?: unknown } | undefined
+    const plugins = listing?.plugins
+    const key = ['chenxiongfeng0029-code.wechat-bridge', 'local.wechat-bridge'].find(
+      (id) =>
+        Array.isArray(plugins) &&
+        plugins.some((p) => p?.pluginKey === id && (p.status === 'running' || p.status === 'idle'))
+    )
+    if (result.exitCode !== 0 || !key) throw new Error('找不到已启用的 WeChat Relay')
+    const opened = await this.runner(
+      this.command,
+      ['plugin', 'open', key, '--panel', 'wechat-bridge', '--json'],
+      5000
+    )
+    if (opened.exitCode !== 0 || tryParseJson(opened.stdout)?.ok !== true) {
+      throw new Error('无法打开 WeChat Relay，请在 Orca 工作区右侧栏打开面板')
+    }
+  }
+
   async listBots(): Promise<OrcaBotSummary[]> {
     const res = await this.runner(this.command, ['bot', 'list', '--json'], 15_000)
     if (res.exitCode !== 0) {

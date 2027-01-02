@@ -26,7 +26,8 @@ import {
   isHomeChat,
   pickHomeOrFirstChat
 } from './orca-client.ts'
-import { generateQrCode, renderQrSvgDataUri, renderQrUnicode } from './qr.ts'
+import { renderQrPng } from './qr-png.ts'
+import { generateQrCode, renderQrUnicode } from './qr.ts'
 import {
   DEFAULT_INBOX_DIR,
   LAST_CONTEXT_TOKEN_KEY,
@@ -696,7 +697,7 @@ export class BridgeEngine {
         this.qrView = {
           url,
           ascii: renderQrUnicode(matrix, { quietZone: 2, invert: false }),
-          svgDataUri: renderQrSvgDataUri(matrix, { quietZone: 4, moduleSize: 6 }),
+          png: Array.from(renderQrPng(matrix)),
           refreshes
         }
         this.phase = 'qr_waiting'
@@ -710,6 +711,7 @@ export class BridgeEngine {
         this.emitState()
       },
       onScanned: () => {
+        this.qrView = null
         this.phase = 'qr_scanned'
         this.statusText = '已扫码，请在手机微信点确认'
         this.verifyCodePrompt = null
@@ -717,6 +719,7 @@ export class BridgeEngine {
         this.emitState()
       },
       onNeedVerifyCode: (retry) => {
+        this.qrView = null
         this.phase = 'need_verifycode'
         this.verifyCodePrompt = retry
           ? '验证码不匹配，请核对手机后重新输入'

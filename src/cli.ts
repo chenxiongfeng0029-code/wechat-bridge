@@ -7,14 +7,17 @@ import { pathToFileURL } from 'node:url'
 import { BridgeEngine, STORAGE_KEYS } from './core/bridge-engine.ts'
 import { IlinkClient, QrLoginSession, maskId, sanitizeError, type IlinkCredentials } from './core/ilink.ts'
 import { OrcaCliClient, resolveOrcaBinary } from './core/orca-client.ts'
+import { renderQrPng } from './core/qr-png.ts'
 import { generateQrCode, renderQrSvg, renderQrUnicode } from './core/qr.ts'
 import {
   DEFAULT_LOCK_FILE,
+  DEFAULT_QR_PNG_FILE,
   DEFAULT_QR_SVG_FILE,
   DEFAULT_STATE_FILE,
   FileStorageAdapter,
   getLastContextToken,
   inspectBridgeLock,
+  writePrivateBinaryAtomic,
   writePrivateFileAtomic,
   type StorageAdapter
 } from './core/storage.ts'
@@ -28,7 +31,7 @@ function formatTime(ts: number): string {
 function printHelp(): void {
   stdout.write(
     [
-      'wechat-bridge - 零依赖直连腾讯官方 iLink 接口的 Orca 微信桥接 CLI',
+      'WeChat Relay - 通过腾讯 iLink 连接微信与 Orca Bot',
       '',
       '用法：',
       '  wx-bridge login                                申请官方绑定二维码并在终端扫码登录',
@@ -59,6 +62,16 @@ function parseBotFlag(args: readonly string[]): string | undefined {
   return undefined
 }
 
+function clearLoginImages(): void {
+  for (const file of [DEFAULT_QR_PNG_FILE, DEFAULT_QR_SVG_FILE]) {
+    try {
+      fs.rmSync(file, { force: true })
+    } catch {
+      stdout.write(`请手动删除临时二维码文件：${file}\n`)
+    }
+  }
+}
+
 async function cmdLogin(storage: FileStorageAdapter): Promise<number> {
   const ilink = new IlinkClient()
   const rl = readline.createInterface({ input: stdin, output: stdout })
@@ -72,12 +85,14 @@ async function cmdLogin(storage: FileStorageAdapter): Promise<number> {
         const qr = generateQrCode(url, 'L')
         const svg = renderQrSvg(qr, { quietZone: 4, moduleSize: 8 })
         writePrivateFileAtomic(DEFAULT_QR_SVG_FILE, svg)
+        writePrivateBinaryAtomic(DEFAULT_QR_PNG_FILE, renderQrPng(qr))
         const ascii = renderQrUnicode(qr, { quietZone: 2, invert: true })
         stdout.write(
           `\n[${formatTime(Date.now())}] 请使用手机微信扫描二维码（第 ${refreshes} 次）：\n\n`
         )
         stdout.write(`${ascii}\n\n`)
         stdout.write(`官方扫码链接：${url}\n`)
+        stdout.write(`高清 PNG 文件：${DEFAULT_QR_PNG_FILE}（权限 0600）\n`)
         stdout.write(`本地 SVG 文件：${DEFAULT_QR_SVG_FILE}（权限 0600，终端不便扫码时可打开）\n\n`)
       },
       onScanned: () => {
@@ -117,11 +132,6 @@ async function cmdLogin(storage: FileStorageAdapter): Promise<number> {
         void (async () => {
           const engine = new BridgeEngine({ storage, ilink, skipAutoTargetDiscovery: true })
           await engine.saveCredentials(creds)
-          try {
-            fs.unlinkSync(DEFAULT_QR_SVG_FILE)
-          } catch {
-            // Ignore if already removed.
-          }
           stdout.write('\n微信绑定成功！已保存凭据至：\n')
           stdout.write(`  文件：${storage.filePath}（权限 0600）\n`)
           stdout.write(`  主人 ID：${maskId(creds.ilink_user_id)}\n`)
@@ -164,6 +174,7 @@ async function cmdLogin(storage: FileStorageAdapter): Promise<number> {
   try {
     exitCode = await done
   } finally {
+    clearLoginImages()
     rl.close()
   }
   return exitCode
@@ -236,7 +247,7 @@ export async function runBridgeCommand(
   const state = engine.getState()
   const stateFileLabel =
     options?.stateFileLabel ?? (storage instanceof FileStorageAdapter ? storage.filePath : '-')
-  write('=== WeChat Bridge 启动 ===\n')
+  write('=== WeChat Relay 启动 ===\n')
   write(`Orca CLI  : ${orcaBin}\n`)
   write(`绑定主人  : ${maskId(creds.ilink_user_id)}\n`)
   write(`默认目标  : ${state.targetBot ?? '未绑定'}（${state.targetChatTitle ?? '-'}）\n`)
@@ -312,7 +323,7 @@ async function cmdStatus(storage: FileStorageAdapter, args: readonly string[]): 
     return 0
   }
 
-  stdout.write('=== WeChat Bridge 状态（只读）===\n')
+  stdout.write('=== WeChat Relay 状态（只读）===\n')
   stdout.write(`登录状态  : ${state.connected ? '已绑定' : '未登录'}\n`)
   stdout.write(
     `运行锁    : ${state.lockOwner === 'none' ? '空闲' : `${state.lockOwner} (PID ${state.lockPid})`}\n`
@@ -513,11 +524,7 @@ async function cmdLogout(storage: FileStorageAdapter): Promise<number> {
     storage.delete(STORAGE_KEYS.seenMessageIds),
     storage.delete(STORAGE_KEYS.autostart)
   ])
-  try {
-    fs.unlinkSync(DEFAULT_QR_SVG_FILE)
-  } catch {
-    // Ignore if absent.
-  }
+  clearLoginImages()
   stdout.write(`已清除本地微信凭据、游标与临时二维码（${DEFAULT_STATE_FILE}）。\n`)
   return 0
 }

@@ -5,7 +5,7 @@ import path from 'node:path'
 
 export const DEFAULT_ILINK_BASE_URL = 'https://ilinkai.weixin.qq.com'
 export const DEFAULT_CDN_BASE_URL = 'https://novac2c.cdn.weixin.qq.com/c2c'
-export const CHANNEL_VERSION = '3.0.1/wechat-bridge-0.3.1'
+export const CHANNEL_VERSION = '3.0.1/wechat-bridge-0.4.0'
 export const BOT_AGENT = 'Orca'
 export const ILINK_APP_ID = 'bot'
 export const ILINK_CLIENT_VERSION = '196609' // 0x00030001

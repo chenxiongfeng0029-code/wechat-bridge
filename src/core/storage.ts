@@ -7,6 +7,7 @@ import type { BridgeLockOwner, BridgeLockOwnerState } from './types.ts'
 export const DEFAULT_BRIDGE_DIR = path.join(os.homedir(), '.my-wechat-bridge')
 export const DEFAULT_STATE_FILE = path.join(DEFAULT_BRIDGE_DIR, 'state.json')
 export const DEFAULT_LOCK_FILE = path.join(DEFAULT_BRIDGE_DIR, 'bridge.lock')
+export const DEFAULT_QR_PNG_FILE = path.join(DEFAULT_BRIDGE_DIR, 'login-qr.png')
 export const DEFAULT_QR_SVG_FILE = path.join(DEFAULT_BRIDGE_DIR, 'qrcode.svg')
 export const DEFAULT_INBOX_DIR = path.join(DEFAULT_BRIDGE_DIR, 'inbox')
 export const LAST_CONTEXT_TOKEN_KEY = 'lastContextToken'
