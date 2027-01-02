@@ -521,6 +521,7 @@ async function cmdLogout(storage: FileStorageAdapter): Promise<number> {
     storage.delete(STORAGE_KEYS.userId),
     storage.delete(STORAGE_KEYS.lastContextToken),
     storage.delete(STORAGE_KEYS.cursor),
+    storage.delete(STORAGE_KEYS.sessionSync),
     storage.delete(STORAGE_KEYS.seenMessageIds),
     storage.delete(STORAGE_KEYS.autostart)
   ])

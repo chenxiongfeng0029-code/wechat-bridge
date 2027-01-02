@@ -251,6 +251,8 @@ const labels = [
   '轮询暂遇异常',
   '下载微信图片失败',
   '发送回传图片失败',
+  '请先在微信发一条消息以接收会话同步',
+  '会话同步暂时失败，将自动重试',
   '会话已过期'
 ]
 function eventLine(event: BridgeEventLog) {
@@ -406,6 +408,11 @@ export default function Panel() {
             )
           }
         />
+        {s.running && s.connected && s.targetSessionId ? (
+          <Text size="sm" muted>
+            {s.hasContextToken ? '已开启绑定会话自动同步推送' : '请先在微信发一条消息以接收会话同步'}
+          </Text>
+        ) : null}
         {s.connected ? (
           <Button
             tone={s.running ? 'neutral' : 'accent'}

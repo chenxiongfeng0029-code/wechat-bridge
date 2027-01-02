@@ -288,6 +288,13 @@ export function parseAgentReadOutput(stdout: string): AgentReadResult {
       ? parsed.entries
       : []
 
+  if (
+    parsed?.ok === false ||
+    (!Array.isArray(result?.entries) && !Array.isArray(parsed?.entries))
+  ) {
+    throw new Error('Invalid Orca transcript')
+  }
+
   const entries: AgentTranscriptEntry[] = []
   for (const item of entriesRaw) {
     if (!item || typeof item !== 'object') continue
@@ -320,6 +327,16 @@ export function parseAgentReadOutput(stdout: string): AgentReadResult {
 /** Parse `orca agent read <id> --limit <n> --json` entries. */
 export function parseAgentReadEntries(stdout: string): AgentTranscriptEntry[] {
   return parseAgentReadOutput(stdout).entries
+}
+
+export function isTurnRunning(read: AgentReadResult): boolean {
+  if (read.state === 'working') return true
+  for (let i = read.entries.length - 1; i >= 0; i--) {
+    const entry = read.entries[i]
+    if (entry.kind === 'message' && entry.role === 'user') break
+    if (entry.kind === 'tool' && entry.state === 'running') return true
+  }
+  return false
 }
 
 function isSubstantiveAssistantEntry(entry: AgentTranscriptEntry): boolean {
@@ -386,8 +403,11 @@ function sliceNewEntriesAfterSend(
   }
 
   if (foundSentUserIdx >= 0) {
+    const nextUser = afterEntries.findIndex(
+      (e, i) => i > foundSentUserIdx && e.kind === 'message' && e.role === 'user'
+    )
     return {
-      newEntries: afterEntries.slice(foundSentUserIdx + 1),
+      newEntries: afterEntries.slice(foundSentUserIdx + 1, nextUser < 0 ? undefined : nextUser),
       foundSentUser: true
     }
   }
@@ -434,6 +454,7 @@ export function extractNewAssistantReply(
 ): string | null {
   const { newEntries } = sliceNewEntriesAfterSend(beforeEntries, afterEntries, sentUserText)
   for (let i = newEntries.length - 1; i >= 0; i--) {
+    if (newEntries[i].kind === 'tool') break
     if (isSubstantiveAssistantEntry(newEntries[i])) {
       return newEntries[i].text!.trim()
     }
@@ -597,7 +618,11 @@ export class OrcaCliClient {
   }
 
   async listChats(botName: string): Promise<OrcaChatSummary[]> {
-    const res = await this.runner(this.command, ['bot', 'chats', '--bot', botName, '--json'], 15_000)
+    const res = await this.runner(
+      this.command,
+      ['bot', 'chats', '--bot', botName, '--json'],
+      15_000
+    )
     if (res.exitCode !== 0) {
       throw new Error(`orca bot chats failed (exit ${res.exitCode})`)
     }
@@ -612,7 +637,7 @@ export class OrcaCliClient {
       ['agent', 'read', sid, '--limit', String(clamped), '--json'],
       15_000
     )
-    if (res.exitCode !== 0 && !res.stdout.trim()) {
+    if (res.exitCode !== 0) {
       throw new Error(`orca agent read failed (exit ${res.exitCode})`)
     }
     return parseAgentReadOutput(res.stdout)
@@ -652,7 +677,7 @@ export class OrcaCliClient {
 
     while (true) {
       const readRes = await this.readTranscriptWithState(sid, 100)
-      const isWorking = readRes.state === 'working'
+      const isWorking = isTurnRunning(readRes)
       const { foundSentUser } = sliceNewEntriesAfterSend(
         beforeEntries,
         readRes.entries,
@@ -813,7 +838,7 @@ export class OrcaCliClient {
         // Final check in case the reply landed right as wait timed out.
         try {
           const finalRead = await this.readTranscriptWithState(sid, 100)
-          if (finalRead.state !== 'working') {
+          if (!isTurnRunning(finalRead)) {
             const lateReply = extractNewAssistantReply(beforeEntries, finalRead.entries, text)
             if (lateReply) {
               return { ok: true, status: 'done', reply: lateReply }
@@ -847,7 +872,7 @@ export class OrcaCliClient {
       }
 
       const afterRead = await this.readTranscriptWithState(sid, 100)
-      if (afterRead.state === 'working') {
+      if (isTurnRunning(afterRead)) {
         return this.pollTranscriptForReply({
           sid,
           beforeEntries,

@@ -9,6 +9,7 @@ Chat with a local Orca Bot from WeChat, or have a script send reports and charts
 ## Features
 
 - **Two-way messaging.** Send text, images and existing voice transcripts. The bridge splits long replies and can send local images back to WeChat.
+- **Automatic chat sync.** Receive desktop questions followed by the Bot’s final replies in WeChat. When a background agent or task wakes the Bot, only its final report is sent.
 - **Bot and chat selection.** Switch destinations from the Orca sidebar or WeChat. The bridge remembers your last selection.
 - **Proactive messages.** Send text, the contents of a UTF-8 file or an image from the command line, including from an existing scheduled job.
 - **Local operation.** The bridge connects directly to Tencent’s iLink Bot service without a relay server or third-party npm runtime dependencies.
@@ -42,7 +43,11 @@ Review the publisher, source and requested access. If you trust the plugin, run 
 3. Click **扫码登录** and scan with WeChat. If the text QR code is hard to scan, choose **保存高清二维码** to save a high-resolution PNG or **打开官方扫码链接** to open the official link. Delete any saved copy after use. Confirm on your phone or enter the numeric code when prompted.
 4. Polling starts automatically after pairing. Send `/status` in WeChat to check the destination. Send a message, then try **发到微信** in the panel.
 
-When upgrading to **v0.4.0**, Orca may ask you to approve the new command. The plugin ID remains `wechat-bridge`. The plugin and CLI still share `~/.my-wechat-bridge/`. Keep your credentials to reuse a valid session.
+### Automatic chat sync
+
+Starting with v0.5.0, sync runs by default while the plugin or `wx-bridge.mjs run` is active. After pairing, send a WeChat message such as `/status` to establish the delivery context. Desktop questions appear with a `[桌面]` prefix once the turn finishes, followed by the answer. The bridge skips commentary before tool calls, internal mail headers and silent `NO_REPLY` turns.
+
+First startup and chat switches skip existing history. A turn already in progress syncs when it finishes. The bridge does not echo WeChat questions back to the phone and sends each reply once. Choose a chat whose content and local images you are comfortable sending to the paired WeChat account.
 
 ## WeChat commands
 
